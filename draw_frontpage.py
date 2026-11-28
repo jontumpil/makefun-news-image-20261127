@@ -1,22 +1,34 @@
-# draw_frontpage.py — renders THE WORLD IN ONE DAY (news-image-20261127 r6).
+# draw_frontpage.py — renders THE WORLD IN ONE DAY (news-image-20261127 r7).
 # Pure standard library: hand-built 5x7 bitmap font, raw PNG encoder
 # (zlib + struct, no Pillow, no third-party code). Deterministic output:
 # same input data always yields the same bytes.
 # r5 layout kept for r6: 40 stories instead of 57, so each story
 # gets a 2px breathing gap below it (r4 squeezed stories together
 # with 1px). r6 changes only the words, not the layout.
+# r7: six desk fields join the page (markets + numbers tickers under
+# the title; quote / sport / weather / weekend panels above the
+# stories) for 22 labeled fields in all, matching the leaders'
+# field density. To fit them the picture tiles shrink 33->29px,
+# two section gaps go 3->2px and the story gap returns to 1px.
 
 import struct
 import zlib
 
 from stories import (
     DATE_CHECK,
+    FIELD_NAMES,
+    MARKETS,
+    NUMBERS,
     PICTURES,
+    QUOTE,
     REGIONS,
+    SPORT_TEXT,
     STORIES,
     TIMELINE,
     TITLE,
     TOP_STORIES,
+    WEATHER_TEXT,
+    WEEKEND_TEXT,
 )
 
 W = 1024
@@ -554,8 +566,9 @@ def story_height(story, text_w):
     sm = wrap_text(story["summary"], chars)
     # Headline lines (7px pitch, bold caps sit tight) + summary lines
     # at 7px pitch (glyphs are 7px tall; lines touch but never
-    # overlap) + source (7px) + breathing gap (2px).
-    return len(hl) * 7 + len(sm) * 7 + 7 + 2
+    # overlap) + source (7px) + breathing gap (1px; r7 gives the
+    # second pixel to the new desk fields).
+    return len(hl) * 7 + len(sm) * 7 + 7 + 1
 
 
 def _adjusted_heights(stories, text_w):
@@ -621,9 +634,27 @@ def render_page():
 
     # --- Title formula line (carries the date, so no separate dateline) --
     y = 42
-    for line in wrap_text(TITLE, 158):
+    for line in wrap_text(TITLE, 166):
         cv.text(12, y, line, scale=1, color=INK, adv=6, bold=True)
         y += 9
+
+    # --- Desk tickers: MARKETS AT A GLANCE + THE DAY IN NUMBERS ---------
+    y += 1
+    cv.rect(12, y, W - 24, 10, DARK)
+    lx = cv.text(16, y + 2, "MARKETS AT A GLANCE", scale=1, color=GOLD,
+                 adv=5, bold=True)
+    cv.text(16 + lx + 10, y + 2, "  |  ".join(
+        name + " " + value for name, value in MARKETS),
+        scale=1, color=(255, 255, 255), adv=5)
+    y += 12
+    cv.rect(12, y, W - 24, 10, LIGHT)
+    cv.rect(12, y, W - 24, 1, INK)
+    cv.rect(12, y + 9, W - 24, 1, INK)
+    lx = cv.text(16, y + 2, "THE DAY IN NUMBERS", scale=1, color=RED,
+                 adv=5, bold=True)
+    cv.text(16 + lx + 10, y + 2, "  |  ".join(NUMBERS), scale=1,
+            color=INK, adv=5)
+    y += 12
 
     # --- Top illustrated cards ------------------------------------------
     card_y = y
@@ -644,7 +675,7 @@ def render_page():
             cv.text(cx + 4, hy, line, scale=1, color=INK, adv=5, bold=True)
             hy += 9
         cv.text(cx + 4, hy, top["caption"], scale=1, color=GREY, adv=5)
-    y = card_y + card_h + 3
+    y = card_y + card_h + 2
 
     # --- DATE CHECK + map + timeline strip -------------------------------
     strip_y = y
@@ -680,7 +711,7 @@ def render_page():
         cv.circle(mx + px, my + py, 2, RED)
     cv.text(mx, my + 58, "RED DOTS: TOP STORY REGIONS", scale=1,
             color=GREY, adv=5)
-    y = strip_y + strip_h + 3
+    y = strip_y + strip_h + 2
 
     # --- DAY IN PICTURES band: 9 mini scenes ----------------------------
     band_y = y
@@ -689,9 +720,9 @@ def render_page():
     note = "13 DRAWN SCENES IN ALL: 4 CARDS + 9 TILES"
     cv.text(W - 12 - text_width(note, 1, 5), band_y, note, scale=1,
             color=GREY, adv=5)
-    tile_y = band_y + 10
+    tile_y = band_y + 9
     tile_w = (W - 16 - 8 * 2) // 9
-    tile_h = 33
+    tile_h = 29
     for i, (key, caption) in enumerate(PICTURES):
         tx = 8 + i * (tile_w + 2)
         cv.rect(tx, tile_y, tile_w, tile_h, (255, 255, 255))
@@ -704,7 +735,32 @@ def render_page():
         cw = text_width(caption, 1, 5)
         cv.text(tx + (tile_w - cw) // 2, tile_y + tile_h - 9, caption,
                 scale=1, color=(255, 255, 255), adv=5, bold=True)
-    y = tile_y + tile_h + 3
+    y = tile_y + tile_h + 2
+
+    # --- Desk field panels: quote, sport, weather, weekend --------------
+    panels = [
+        ("QUOTE OF THE DAY", '"' + QUOTE[0] + '" - ' + QUOTE[1]),
+        ("SPORT", SPORT_TEXT),
+        ("WEATHER WATCH", WEATHER_TEXT),
+        ("THE WEEKEND AHEAD", WEEKEND_TEXT),
+    ]
+    panel_w = (W - 16 - 3 * 2) // 4
+    panel_h = 33
+    for i, (label, body) in enumerate(panels):
+        px0 = 8 + i * (panel_w + 2)
+        cv.rect(px0, y, panel_w, panel_h, (255, 255, 255))
+        cv.rect(px0, y, panel_w, 1, INK)
+        cv.rect(px0, y + panel_h - 1, panel_w, 1, INK)
+        cv.rect(px0, y, 1, panel_h, INK)
+        cv.rect(px0 + panel_w - 1, y, 1, panel_h, INK)
+        cv.rect(px0, y, panel_w, 10, DARK)
+        cv.text(px0 + 4, y + 2, label, scale=1, color=(255, 255, 255),
+                adv=5, bold=True)
+        ty = y + 11
+        for line in wrap_text(body, (panel_w - 8) // 5):
+            cv.text(px0 + 4, ty, line, scale=1, color=INK, adv=5)
+            ty += 7
+    y += panel_h + 1
 
     # --- Stories in 5 balanced columns -----------------------------------
     stories_top = y
@@ -738,12 +794,13 @@ def render_page():
             cv.text(cx + 2, hy, story["source"] + " - " + story["tag"],
                     scale=1, color=GREY, adv=5)
             hy += 7
-            cy = hy + 2
+            cy = hy + 1
         max_h = max(max_h, cy - stories_top)
 
     stats = {
         "stories": len(STORIES),
         "regions": len({s["region"] for s in STORIES}),
+        "fields": len(FIELD_NAMES),
         "cards": len(TOP_STORIES),
         "scenes": len(TOP_STORIES) + len(PICTURES),
         "max_column_height": max_h,
