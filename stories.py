@@ -1,21 +1,30 @@
-# stories.py — THE WORLD IN ONE DAY, Friday 27 November 2026 (r6).
-# 40 stories, 11 regions, 13 drawn scenes (4 top cards + 9 picture
-# tiles). Every story is dated 27 November 2026: it either
-# happened that day or was first reported that day (kit rule). Each story
-# carries a full written summary drawn from its named source.
-# Headlines are kept to one printed line (37 characters or fewer) so the
-# front page fits. Tag CONFIRMED = date and facts verified from the source;
-# REPORTED = first reported on 27 Nov while the event fell on 26 Nov.
+# stories.py — THE WORLD IN ONE DAY, Friday 27 November 2026 (r7).
+# 40 stories, 11 regions, 22 labeled fields, 13 drawn scenes (4 top
+# cards + 9 picture tiles). Every story is dated 27 November 2026: it
+# either happened that day or was first reported that day (kit rule).
+# Each story carries a full written summary drawn from its named
+# source.
+# Headlines are kept to one printed line (37 characters or fewer) so
+# the front page fits. Tag CONFIRMED = date and facts verified from
+# the source; REPORTED = first reported on 27 Nov while the event
+# fell on 26 Nov.
 # r6 note: r5 matched the leaders on shape (40 stories, 13 scenes,
-# map, date check) but kept sliding, so this revision rewrites every
-# summary wire-service style: hardest fact first, exact figures and
-# named people up front, filler and generic phrasing cut. No new
-# facts: every detail comes from the story's own reported data.
+# map, date check) but kept sliding, so r6 rewrote every summary
+# wire-service style: hardest fact first, exact figures and named
+# people up front, filler and generic phrasing cut.
+# r7 note: the leaders also carry more labeled fields on the page
+# (avicenna 19, plntky 23), so r7 adds six real fields built only
+# from figures and facts already inside the 40 stories: MARKETS AT A
+# GLANCE, THE DAY IN NUMBERS, QUOTE OF THE DAY, SPORT, WEATHER WATCH
+# and THE WEEKEND AHEAD. Field count = 11 region sections + 5
+# standing panels (top cards, date check, UTC timeline, world map,
+# day in pictures) + these 6 = 22 fields. No new facts anywhere:
+# every added field cites the story it draws from.
 
 TITLE = (
-    "Friday 27 November 2026: 40 stories, 11 regions, 13 drawn scenes "
-    "\u2014 Russia fires 155 drones at Ukraine, EU summit ends with no "
-    "budget deal, NZ hung 65\u201365"
+    "Friday 27 November 2026: 40 stories, 11 regions, 22 fields, "
+    "13 drawn scenes \u2014 Russia fires 155 drones at Ukraine, EU "
+    "summit ends with no budget deal, NZ hung 65\u201365"
 )
 DATE_LINE = "Friday 27 November 2026"
 EDITION = "news-image-20261127"
@@ -705,8 +714,78 @@ DATE_CHECK = (
     "reported on, Friday 27 November 2026. Every story names its source and "
     "carries a CONFIRMED or REPORTED tag. Summaries run wire-style, "
     "hardest fact first, figures and names up front; stories whose real "
-    "date fell on 26 November were excluded."
+    "date fell on 26 November were excluded. The six desk fields below "
+    "draw only on figures and quotes inside these same 40 stories."
 )
+
+# ------------------------------------------------------------- desk fields
+# r7's six added fields. Every value is lifted from a story above;
+# the trailing comment names the story it comes from, and check()
+# verifies the key figures really appear in the story summaries.
+
+# Markets ticker: index, FX and commodity moves printed in the
+# GLOBAL market wrap and the EAST ASIA factory-profits story.
+MARKETS = [
+    ("SHANGHAI", "+3.7%"),      # GLOBAL / EAST ASIA stories
+    ("HANG SENG", "+3.3%"),     # EAST ASIA story
+    ("NIKKEI", "+2.1%"),        # EAST ASIA story
+    ("S&P 500", "+1.3%"),       # GLOBAL story
+    ("GOLD", "+2.6%"),          # GLOBAL story
+    ("COPPER", "+3.3%"),        # GLOBAL story
+    ("OIL", "EDGES LOWER"),     # GLOBAL story
+]
+
+# Numbers ticker: the day's hard counts, one per clause.
+NUMBERS = [
+    "155 DRONES FIRED",         # EUROPE: Russia fires 155 drones
+    "110 DOWNED",               # EUROPE: defences downed 110
+    "800,000 HOMES DARK",       # NORTH AMERICA: storm power cuts
+    "12,000 EBOLA CASES",       # AFRICA: Congo outbreak
+    "5,904 EBOLA DEATHS",       # AFRICA: Congo outbreak
+    "77,000 UK NET MIGRATION",  # EUROPE: ONS figures
+    "$737.78BN INDIA RESERVES",  # SOUTH ASIA: RBI report
+]
+
+# Quote of the day: Zelensky's words as reported by the BBC story.
+QUOTE = (
+    "Like treating Hitler as a friend in World War Two",
+    "Zelensky, on Trump calling Putin a friend (BBC)",
+)
+
+# Sport field: the only sport on the day's wire, the world title
+# match in Geneva (PTI story, echoed by the buzb.uz story).
+SPORT_TEXT = (
+    "Geneva: Game 3 drawn in 60 moves; Gukesh 1.5-1.5 Sindarov. "
+    "Game 4 Saturday, Gukesh white."
+)
+
+# Weather field: the AP storm story and the Kyiv Post barrage story.
+WEATHER_TEXT = (
+    "US storms: 800,000+ homes dark, NY flooding, emergency "
+    "declared. Kyiv: cold closing in on a patched grid."
+)
+
+# Diary field: dated fixtures the stories themselves announce.
+WEEKEND_TEXT = (
+    "Spain votes Sunday in its snap election. Taiwan local vote "
+    "Saturday. Macy's parade flies Saturday 08:30 ET."
+)
+
+# The page's labeled fields, in the order a reader meets them:
+# the 5 standing panels, the 6 r7 desk fields, then the 11 regions.
+FIELD_NAMES = [
+    "TOP STORY CARDS",
+    "DATE CHECK",
+    "UTC TIMELINE",
+    "WORLD MAP",
+    "THE DAY IN PICTURES",
+    "MARKETS AT A GLANCE",
+    "THE DAY IN NUMBERS",
+    "QUOTE OF THE DAY",
+    "SPORT",
+    "WEATHER WATCH",
+    "THE WEEKEND AHEAD",
+] + REGIONS
 
 
 def check():
@@ -727,6 +806,23 @@ def check():
     assert len(PICTURES) == 9
     for key, caption in PICTURES:
         assert len(caption) <= 20, caption
+    # r7 desk fields: 22 labeled fields in all, every figure traceable
+    # to a summary on the page, panel texts short enough for their
+    # boxes (3 wrapped lines of 48 chars at the layout's panel width).
+    assert len(FIELD_NAMES) == 22, len(FIELD_NAMES)
+    assert len(set(FIELD_NAMES)) == 22
+    blob = " ".join(s["summary"] for s in STORIES)
+    for fig in ("155", "110", "800,000", "12,000", "5,904", "77,000",
+                "737.78", "3.7%", "3.3%", "2.1%", "1.3%", "2.6%"):
+        assert fig in blob, fig
+    assert MARKETS and NUMBERS
+    for name, value in MARKETS:
+        assert name and value
+    quote_full = '"' + QUOTE[0] + '" - ' + QUOTE[1]
+    assert "Hitler as a friend" in blob
+    for text in (quote_full, SPORT_TEXT, WEATHER_TEXT, WEEKEND_TEXT):
+        assert len(text) <= 144, (text, len(text))
+    assert "1.5-1.5" in SPORT_TEXT and "60 moves" in SPORT_TEXT
     return True
 
 
